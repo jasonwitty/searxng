@@ -1,0 +1,271 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# pylint: disable=missing-module-docstring,missing-class-docstring,invalid-name,protected-access
+# pylint: disable=too-many-public-methods
+
+import json
+from contextlib import contextmanager
+
+from mock import Mock
+
+import searx.ai_summary
+import searx.plugins
+import searx.plugins.ai_summary
+import searx.preferences
+
+from searx.extended_types import sxng_request
+from searx.result_types import AiSummary
+
+from tests import SearxTestCase
+from .test_plugins import get_search_mock
+
+PLUGIN_FQN = "searx.plugins.ai_summary.SXNGPlugin"
+BASE_URL = "http://127.0.0.1:11434"
+MODEL = "test-model"
+
+
+def ollama_stream_mock(lines: list[dict], status_code: int = 200) -> Mock:
+    """A mock httpx client whose ``stream()`` context manager yields the given
+    (Ollama) NDJSON lines."""
+
+    upstream = Mock(status_code=status_code)
+    upstream.iter_lines.return_value = iter([json.dumps(line) for line in lines])
+
+    @contextmanager
+    def stream(*_args, **_kwargs):
+        yield upstream
+
+    client = Mock()
+    client.stream = stream
+    return client
+
+
+class PluginAISummaryInit(SearxTestCase):
+
+    def test_active_without_base_url(self):
+        # the Ollama server can be configured by the user in the preferences,
+        # the plugin stays active without an admin configured default
+        self.setattr4test(searx.ai_summary, "MODELS", [])
+
+        storage = searx.plugins.PluginStorage()
+        storage.load_settings({PLUGIN_FQN: {"active": True}})
+        storage.init(self.app)
+
+        self.assertEqual(1, len(storage))
+        self.assertEqual([], searx.ai_summary.MODELS)
+
+    def test_model_list_from_settings(self):
+        cfg = searx.get_setting("ai_summary")
+        self.setattr4test(cfg, "base_url", BASE_URL)
+        self.setattr4test(cfg, "model", MODEL)
+        self.setattr4test(cfg, "models", [MODEL, "other-model"])
+        self.setattr4test(searx.ai_summary, "MODELS", [])
+
+        storage = searx.plugins.PluginStorage()
+        storage.load_settings({PLUGIN_FQN: {"active": True}})
+        storage.init(self.app)
+
+        self.assertEqual(1, len(storage))
+        self.assertEqual([MODEL, "other-model"], searx.ai_summary.MODELS)
+
+
+class PluginAISummary(SearxTestCase):
+
+    def setUp(self):
+        super().setUp()
+
+        cfg = searx.get_setting("ai_summary")
+        self.setattr4test(cfg, "base_url", BASE_URL)
+        self.setattr4test(cfg, "model", MODEL)
+        self.setattr4test(cfg, "models", [MODEL])
+        self.setattr4test(searx.ai_summary, "MODELS", [])
+
+        self.storage = searx.plugins.PluginStorage()
+        self.storage.load_settings({PLUGIN_FQN: {"active": True}})
+        self.storage.init(self.app)
+
+        # the endpoint checks request.user_plugins (built in webapp.pre_request
+        # from the global plugin storage) -- enable the plugin like a browser
+        # with saved preferences does
+        self.client.set_cookie("disabled_plugins", "")
+        self.client.set_cookie("enabled_plugins", "ai_summary")
+
+        self.pref = searx.preferences.Preferences(["simple"], ["general"], {}, self.storage)
+        self.pref.parse_dict({"locale": "en"})
+
+    def mock_upstream(self, client_mock: Mock):
+        self.setattr4test(searx.plugins.ai_summary, "_get_client", lambda *_args, **_kwargs: client_mock)
+
+    def do_post_search(self, query, **kwargs) -> Mock:
+        kwargs.setdefault("categories", ["general"])
+        search = get_search_mock(query, user_plugins=["ai_summary"], **kwargs)
+        self.storage.post_search(sxng_request, search)
+        return search
+
+    def test_placeholder_answer_is_added(self):
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+
+            search = self.do_post_search("what is the best searx fork")
+            answer = AiSummary(query="what is the best searx fork", grounding=False)
+            self.assertIn(answer, search.result_container.answers)
+
+    def test_placeholder_carries_grounding_pref(self):
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            self.pref.parse_dict({"ai_summary_grounding": "1"})
+
+            search = self.do_post_search("lorem ipsum")
+            answer = list(search.result_container.answers)[0]
+            self.assertTrue(answer.grounding)
+
+    def test_grounding_default_from_settings(self):
+        self.setattr4test(searx.get_setting("ai_summary"), "grounding", True)
+        pref = searx.preferences.Preferences(["simple"], ["general"], {}, self.storage)
+
+        with self.app.test_request_context():
+            sxng_request.preferences = pref
+            search = self.do_post_search("lorem ipsum")
+            answer = list(search.result_container.answers)[0]
+            self.assertTrue(answer.grounding)
+
+    def test_skip_pageno(self):
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            search = self.do_post_search("lorem ipsum", pageno=2)
+            self.assertEqual(list(search.result_container.answers), [])
+
+    def test_skip_non_html_format(self):
+        with self.app.test_request_context("/search", method="POST", data={"format": "json"}):
+            sxng_request.preferences = self.pref
+            search = self.do_post_search("lorem ipsum")
+            self.assertEqual(list(search.result_container.answers), [])
+
+    def test_skip_non_general_category(self):
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            search = self.do_post_search("lorem ipsum", categories=["images"])
+            self.assertEqual(list(search.result_container.answers), [])
+
+    def test_skip_infobox(self):
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            search = get_search_mock("lorem ipsum", user_plugins=["ai_summary"], categories=["general"])
+            search.result_container.infoboxes.append(Mock())
+            self.storage.post_search(sxng_request, search)
+            self.assertEqual(list(search.result_container.answers), [])
+
+    def test_skip_instant_answer(self):
+        # e.g. the "ddg definitions" engine adds wikipedia abstracts as Answer
+        from searx.result_types import Answer  # pylint: disable=import-outside-toplevel
+
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            search = get_search_mock("lorem ipsum", user_plugins=["ai_summary"], categories=["general"])
+            engine_answer = Answer(answer="Lorem ipsum is placeholder text.  More at Wikipedia")
+            search.result_container.answers.add(engine_answer)
+            self.storage.post_search(sxng_request, search)
+            self.assertEqual(list(search.result_container.answers), [engine_answer])
+
+    def test_skip_without_any_server(self):
+        self.setattr4test(searx.get_setting("ai_summary"), "base_url", "")
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            search = self.do_post_search("lorem ipsum")
+            self.assertEqual(list(search.result_container.answers), [])
+
+    def test_placeholder_with_user_server_only(self):
+        self.setattr4test(searx.get_setting("ai_summary"), "base_url", "")
+        with self.app.test_request_context():
+            sxng_request.preferences = self.pref
+            self.pref.parse_dict({"ai_summary_server": "http://192.168.1.10:11434"})
+            search = self.do_post_search("lorem ipsum")
+            self.assertEqual(len(list(search.result_container.answers)), 1)
+
+    def test_endpoint_forbidden_when_disabled(self):
+        self.client.set_cookie("disabled_plugins", "ai_summary")
+        self.client.set_cookie("enabled_plugins", "")
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 403)
+
+    def test_endpoint_bad_request(self):
+        for body in [
+            None,
+            {},
+            {"messages": []},
+            {"messages": [{"role": "system", "content": "hi"}]},
+            {"messages": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "ho"}]},
+            {"messages": [{"role": "user", "content": "x" * 5000}]},
+            {"messages": [{"role": "user", "content": "hi"}], "context": [{"unknown_key": "x"}]},
+            {"messages": [{"role": "user", "content": "hi"}] * 13},
+        ]:
+            res = self.client.post("/ai_summary", json=body)
+            self.assertEqual(res.status_code, 400, body)
+
+    def test_endpoint_invalid_server_pref(self):
+        self.client.set_cookie("ai_summary_server", "ftp://example.org")
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 400)
+
+    def test_endpoint_invalid_model_pref(self):
+        self.client.set_cookie("ai_summary_model", "bad model name!")
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 400)
+
+    def test_endpoint_no_server_configured(self):
+        self.setattr4test(searx.get_setting("ai_summary"), "base_url", "")
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 400)
+
+    def test_endpoint_streams_ndjson(self):
+        self.mock_upstream(
+            ollama_stream_mock(
+                [
+                    {"message": {"content": "Hello "}, "done": False},
+                    {"message": {"content": "world"}, "done": False},
+                    {"done": True},
+                ]
+            )
+        )
+
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.headers["Content-Type"], "application/x-ndjson")
+
+        lines = [json.loads(line) for line in res.data.decode().splitlines() if line]
+        self.assertEqual(lines[0], {"delta": "Hello "})
+        self.assertEqual(lines[1], {"delta": "world"})
+        self.assertEqual(lines[2], {"done": True, "model": MODEL})
+
+    def test_endpoint_model_pref_wins(self):
+        self.mock_upstream(ollama_stream_mock([{"done": True}]))
+        self.client.set_cookie("ai_summary_model", "my-own-model:7b")
+
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        lines = [json.loads(line) for line in res.data.decode().splitlines() if line]
+        self.assertEqual(lines[-1], {"done": True, "model": "my-own-model:7b"})
+
+    def test_endpoint_upstream_error(self):
+        self.mock_upstream(ollama_stream_mock([], status_code=500))
+
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 502)
+
+    def test_endpoint_error_while_streaming(self):
+        upstream = Mock(status_code=200)
+        upstream.iter_lines.return_value = iter(
+            [json.dumps({"message": {"content": "Hello"}, "done": False}), "this is not json"]
+        )
+
+        @contextmanager
+        def stream(*_args, **_kwargs):
+            yield upstream
+
+        client_mock = Mock()
+        client_mock.stream = stream
+        self.mock_upstream(client_mock)
+
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 200)
+        lines = [json.loads(line) for line in res.data.decode().splitlines() if line]
+        self.assertEqual(lines[0], {"delta": "Hello"})
+        self.assertEqual(lines[1], {"done": True, "error": "upstream error"})
