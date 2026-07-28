@@ -292,14 +292,16 @@ plugins:
 #
 # ai_summary:
 #
-#   # Base URL of the Ollama server; without this URL the plugin is inactive.
+#   # Base URL of an OpenAI compatible LLM server (Ollama, vLLM, LM Studio,
+#   # llama.cpp, Hugging Face TGI, ...), used as the default for the
+#   # ai_summary_server preference.
 #   base_url: "http://127.0.0.1:11434"
 #
 #   # Default model; if empty, the first entry of models: is used.
 #   model: "llama3.2:3b"
 #
-#   # Models the user can select from in the preferences; if empty, the list
-#   # is requested from the Ollama server (GET /api/tags) at startup.
+#   # Models suggested to the user in the preferences; if empty, the list
+#   # is requested from the LLM server (GET /v1/models) at startup.
 #   models:
 #     - "llama3.2:3b"
 #     - "gemma3:4b"

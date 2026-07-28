@@ -5,8 +5,10 @@
 ===============
 
 Default configuration of the :ref:`AI summary plugin <ai_summary plugin>`.
-Users configure the Ollama server URL and the model in the *AI Summary* tab of
-their preferences; the values below only act as instance wide defaults.
+Users configure the LLM server URL (any server implementing the OpenAI chat
+completions API: Ollama, vLLM, llama.cpp, LM Studio, Hugging Face TGI, ...)
+and the model in the *AI Summary* tab of their preferences; the values below
+only act as instance wide defaults.
 
 .. code:: yaml
 

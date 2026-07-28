@@ -1,6 +1,6 @@
 {%- if 'ai_summary_server' not in locked_preferences -%}
 <fieldset>{{- '' -}}
-  <legend id="pref_ai_summary_server">{{- _('Ollama server URL') -}}</legend>{{- '' -}}
+  <legend id="pref_ai_summary_server">{{- _('AI server URL') -}}</legend>{{- '' -}}
   <div class="value">{{- '' -}}
     <input name="ai_summary_server" aria-labelledby="pref_ai_summary_server" type="text"
            autocomplete="off" spellcheck="false" autocorrect="off"
@@ -8,7 +8,7 @@
            value="{{ preferences.get_value('ai_summary_server') }}">{{- '' -}}
   </div>{{- '' -}}
   <div class="description">
-    {{- _('URL of the Ollama server that generates the summaries, e.g. http://192.168.1.10:11434.') -}}
+    {{- _('URL of the OpenAI compatible LLM server that generates the summaries (e.g. Ollama, LM Studio, vLLM), e.g. http://192.168.1.10:11434.') -}}
     {{- ' ' -}}
     {%- if ai_summary_default_server -%}
       {{- _('Leave empty to use the default of this instance.') -}}
