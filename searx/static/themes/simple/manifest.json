@@ -19,6 +19,7 @@
       "src/js/plugin/MapView.ts",
       "src/js/plugin/InfiniteScroll.ts",
       "src/js/plugin/Calculator.ts",
+      "src/js/plugin/AiSummary.ts",
       "src/js/main/keyboard.ts",
       "src/js/main/search.ts",
       "src/js/main/autocomplete.ts",
@@ -74,6 +75,16 @@
     "imports": [
       "src/js/index.ts",
       "_DcK-mo-Y.min.js"
+    ]
+  },
+  "src/js/plugin/AiSummary.ts": {
+    "file": "chunk/DjTnIwxs.min.js",
+    "name": "aisummary",
+    "src": "src/js/plugin/AiSummary.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/js/index.ts",
+      "_DK4yUVpy.min.js"
     ]
   },
   "src/js/plugin/Calculator.ts": {
