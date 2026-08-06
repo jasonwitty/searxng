@@ -152,7 +152,15 @@ def _server_api_key(cfg: SettingsAISummary, server: str) -> str:
 def _user_server(request: "SXNG_Request", cfg: SettingsAISummary) -> str:
     """The LLM server URL for this request: the user's ``ai_summary_server``
     preference, or the administrator's default."""
-    return str(request.preferences.get_value("ai_summary_server") or "").strip() or cfg.base_url
+    server = str(request.preferences.get_value("ai_summary_server") or "").strip()
+    # Credentials are stripped from a user's server URL: httpx turns them into
+    # an Authorization header, and a user should not be able to make SearXNG
+    # send a header of their choosing to a host of their choosing.  An
+    # administrator can still use credentials in the configured base_url (e.g.
+    # an LLM server behind basic auth).
+    if server and "@" in urlparse(server).netloc:
+        server = ""
+    return server or cfg.base_url
 
 
 class SXNGPlugin(Plugin):
