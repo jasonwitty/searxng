@@ -297,6 +297,11 @@ plugins:
 #   # ai_summary_server preference.
 #   base_url: "http://127.0.0.1:11434"
 #
+#   # API key of the server above, if it requires authentication (e.g. vLLM or
+#   # llama.cpp with --api-key).  Sent as "Authorization: Bearer" and only to
+#   # base_url, never to a server configured by a user in the preferences.
+#   api_key: ""
+#
 #   # Default model; if empty, the first entry of models: is used.
 #   model: "llama3.2:3b"
 #
