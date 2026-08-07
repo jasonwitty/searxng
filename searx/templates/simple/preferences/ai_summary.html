@@ -16,6 +16,19 @@
   </div>{{- '' -}}
 </fieldset>{{- '' -}}
 {%- endif -%}
+{%- if 'ai_summary_api_key' not in locked_preferences -%}
+<fieldset>{{- '' -}}
+  <legend id="pref_ai_summary_api_key">{{- _('AI server API key') -}}</legend>{{- '' -}}
+  <div class="value">{{- '' -}}
+    <input name="ai_summary_api_key" aria-labelledby="pref_ai_summary_api_key" type="password"
+           autocomplete="off" spellcheck="false" autocorrect="off"
+           value="{{ preferences.get_value('ai_summary_api_key') }}">{{- '' -}}
+  </div>{{- '' -}}
+  <div class="description">
+    {{- _('Only needed if the server URL above is your own server and it requires authentication.  Leave empty for a server without authentication and for the default server of this instance (which uses the key of the administrator, never yours).  The key is stored in a cookie in your browser and is not part of the preferences URL.') -}}
+  </div>{{- '' -}}
+</fieldset>{{- '' -}}
+{%- endif -%}
 {%- if 'ai_summary_model' not in locked_preferences -%}
 <fieldset>{{- '' -}}
   <legend id="pref_ai_summary_model">{{- _('AI summary model') -}}</legend>{{- '' -}}

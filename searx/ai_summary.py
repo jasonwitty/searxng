@@ -56,11 +56,12 @@ class SettingsAISummary(msgspec.Struct, kw_only=True, forbid_unknown_fields=True
     llama.cpp started with ``--api-key``, or an LLM server behind an
     authenticating reverse proxy.
 
-    There is intentionally no user preference for the API key, and the key is
-    **only** sent to :py:obj:`SettingsAISummary.base_url`: a user who points
-    the ``ai_summary_server`` preference at a server of their own gets no
-    ``Authorization`` header, so the key can't be captured by a third party
-    (see :py:obj:`searx.plugins.ai_summary._server_api_key`)."""
+    This key is **only** sent to :py:obj:`SettingsAISummary.base_url`: a user
+    who points the ``ai_summary_server`` preference at a server of their own
+    gets no ``Authorization`` header from it, so the key can't be captured by
+    a third party.  For their own server, users configure their own key in the
+    ``ai_summary_api_key`` preference (see
+    :py:obj:`searx.plugins.ai_summary._server_api_key`)."""
 
     model: str = ""
     """Name of the default model (e.g. ``llama3.2:3b``).  If empty, the first
@@ -73,10 +74,12 @@ class SettingsAISummary(msgspec.Struct, kw_only=True, forbid_unknown_fields=True
     and :py:obj:`SettingsAISummary.base_url` is set, the list is requested
     once at application setup from the LLM server (``GET /v1/models``)."""
 
-    grounding: bool = False
+    grounding: bool = True
     """Default of the ``ai_summary_grounding`` user preference: ground the
-    summary on the search results.  Users can still opt in/out in the
-    preferences unless that preference is locked."""
+    summary on the search results.  Grounded summaries are more accurate and
+    more current at a moderate extra cost (the search results are sent along
+    with the query, so the prompt is longer).  Users can still opt in/out in
+    the preferences unless that preference is locked."""
 
     connect_timeout: float = 5.0
     """Timeout (seconds) to establish a TCP connection to the LLM server."""

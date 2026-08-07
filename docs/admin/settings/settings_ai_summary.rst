@@ -27,12 +27,16 @@ configured with an ``api_key``:
      api_key: "sk-..."
      model: "llama3.2:3b"
 
-The key is sent in an ``Authorization: Bearer`` header.  There is no user
-preference for it, and it is only sent to the ``base_url`` above: a user who
-points the ``ai_summary_server`` preference at a server of their own gets no
-``Authorization`` header.  SearXNG has no indirection for secrets in
-``settings.yml``, so the file holding the key should be readable by the
-SearXNG process only.
+The key is sent in an ``Authorization: Bearer`` header and only to the
+``base_url`` above.  A user who points the ``ai_summary_server`` preference at
+a server of their own never gets the administrator's key; for such a server
+the user configures their own key in the ``ai_summary_api_key`` preference.
+SearXNG has no indirection for secrets in ``settings.yml``, so the file
+holding the key should be readable by the SearXNG process only.
+
+The *AI Summary* tab of the preferences is only shown when the plugin is
+activated in ``settings.yml`` (``active: true``); an instance that does not
+offer AI summaries does not show the tab at all.
 
 .. attention::
 
@@ -47,8 +51,13 @@ SearXNG process only.
       preferences:
         lock:
           - ai_summary_server
+          - ai_summary_api_key
           - ai_summary_model
           - ai_summary_grounding
+
+   Locking ``ai_summary_server`` and ``ai_summary_api_key`` matters most: an
+   unlocked pair lets any user of the instance make SearXNG send an
+   ``Authorization`` header of their choosing to a host of their choosing.
 
 .. _SSRF: https://owasp.org/www-community/attacks/Server_Side_Request_Forgery
 

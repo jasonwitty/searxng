@@ -313,7 +313,7 @@ plugins:
 #
 #   # Ground summaries on the search results by default (users can still opt
 #   # in/out in their preferences).
-#   grounding: false
+#   grounding: true
 
 
 categories_as_tabs:
