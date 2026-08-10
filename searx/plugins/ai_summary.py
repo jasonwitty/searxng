@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Implementation of the AI summary plugin, which shows a generated answer above
+"""Implementation of the AI Summary plugin, which shows a generated answer above
 the search results.  The answer comes from an LLM server that implements the
 `OpenAI chat completions API`_ (Ollama, vLLM, llama.cpp, LM Studio, Hugging Face
 TGI, ...) and that the administrator runs.
@@ -135,7 +135,7 @@ class SXNGPlugin(Plugin):
 
         self.info = PluginInfo(
             id=self.id,
-            name=gettext("AI summary"),
+            name=gettext("AI Summary"),
             description=gettext(
                 "Show an AI generated summary of the search query on top of the"
                 " result page (uses a local LLM server, see the settings below)."

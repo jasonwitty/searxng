@@ -10,18 +10,13 @@
    - :ref:`settings plugins`
    - :ref:`settings preferences`
 
-Configuration of the :ref:`AI summary plugin <ai_summary plugin>`, which shows a
+Configuration of the :ref:`AI Summary plugin <ai_summary plugin>`, which shows a
 short AI generated answer above the search results.
 
 The text is produced by an **LLM server that you run** -- SearXNG does not ship
 a model and does not talk to any AI provider on its own.  Anything that speaks
 the `OpenAI chat completions API`_ works: `Ollama`_, vLLM, llama.cpp, LM Studio,
 Hugging Face TGI and others.  The plugin is not activated by default.
-
-.. contents::
-   :depth: 2
-   :local:
-   :backlinks: entry
 
 
 .. _ai_summary quickstart:
@@ -76,7 +71,7 @@ Add this to your ``settings.yml``:
 .. warning::
 
    A ``plugins:`` block **replaces** the default list, it is not merged into it
-   (:ref:`settings plugins`).  If you list only the AI summary plugin, every
+   (:ref:`settings plugins`).  If you list only the AI Summary plugin, every
    other plugin is switched off.  That is why the block above repeats the
    defaults -- drop the lines for plugins you do not want.
 

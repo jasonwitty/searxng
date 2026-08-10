@@ -1,23 +1,18 @@
 .. _ai_summary plugin:
 
 ==========
-AI summary
+AI Summary
 ==========
 
 .. sidebar:: Further reading ..
 
-   - :ref:`settings ai_summary`
+   - :ref:`Configuration <settings ai_summary>`
    - :ref:`dev plugin`
    - :ref:`result types`
 
-.. contents::
-   :depth: 2
-   :local:
-   :backlinks: entry
-
-The AI summary plugin shows a generated answer above the search results.  The
-text comes from an LLM server the administrator runs; see :ref:`settings
-ai_summary` for how to set one up.
+The AI Summary plugin shows a generated answer above the search results.  The
+text comes from an LLM server the administrator runs; see :ref:`its
+configuration <settings ai_summary>` for how to set one up.
 
 The interesting part of this plugin is *when* things happen.  Generating an
 answer takes seconds, and a search engine that waits seconds before painting

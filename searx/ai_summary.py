@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Implementations needed for the AI summary plugin
+"""Implementations needed for the AI Summary plugin
 (:py:obj:`searx.plugins.ai_summary`)."""
 # pylint: disable=too-few-public-methods
 
@@ -30,7 +30,7 @@ application setup by :py:obj:`searx.plugins.ai_summary.SXNGPlugin.init`."""
 
 
 class SettingsAISummary(msgspec.Struct, kw_only=True, forbid_unknown_fields=True):
-    """Options for configuring the AI summary plugin.
+    """Options for configuring the AI Summary plugin.
 
     .. code:: yaml
 

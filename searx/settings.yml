@@ -287,7 +287,7 @@ plugins:
 # '(.*\.)?youtu\.be$': 'yt.example.com'
 #
 
-# Configuration of the "AI summary plugin", for more details see
+# Configuration of the "AI Summary plugin", for more details see
 #   https://docs.searxng.org/admin/settings/settings_ai_summary.html
 #
 # ai_summary:
