@@ -254,10 +254,13 @@ def _open_upstream(client: httpx.Client, payload: dict[str, t.Any]) -> tuple[t.A
     """Start the streaming completion on the LLM server.
 
     Returns the (already entered) stream context and the response, or
-    ``(None, None)`` if no usable response was received.  A server that does not
-    answer in time is asked again (:py:obj:`UPSTREAM_RETRIES`); a server that
-    *did* answer, but with an error status, is not -- a wrong API key or an
-    unknown model name does not become right when asked twice."""
+    ``(None, None)`` if no usable response was received.
+
+    The request is repeated (:py:obj:`UPSTREAM_RETRIES`) when the server did not
+    answer in time, and when it answered ``5xx`` -- both mean *not right now*,
+    and the most common reason is a model that is still being loaded.  A ``4xx``
+    is not repeated: a wrong API key or an unknown model name does not become
+    right when asked twice."""
 
     for attempt in range(UPSTREAM_RETRIES + 1):
         stream_ctx = client.stream("POST", "/chat/completions", json=payload)
@@ -284,8 +287,15 @@ def _open_upstream(client: httpx.Client, payload: dict[str, t.Any]) -> tuple[t.A
             detail = resp.text.strip()[:200]
         except (httpx.HTTPError, UnicodeDecodeError):  # pragma: no cover
             pass
-        log.warning("LLM server responded with HTTP %s %s", resp.status_code, detail)
         stream_ctx.__exit__(None, None, None)
+
+        # 5xx is the server saying it is not able to answer *right now* -- a
+        # model still loading, a gateway with no upstream yet.  4xx is the
+        # server saying the request is wrong, which a second one would be too.
+        if resp.status_code >= 500 and attempt < UPSTREAM_RETRIES:
+            log.debug("LLM server replied HTTP %s (%s), asking again", resp.status_code, detail)
+            continue
+        log.warning("LLM server responded with HTTP %s %s", resp.status_code, detail)
         return None, None
 
     return None, None  # pragma: no cover - the loop always returns

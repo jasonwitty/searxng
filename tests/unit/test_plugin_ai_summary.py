@@ -473,7 +473,7 @@ class PluginAISummary(SearxTestCase):
         self.assertEqual(res.status_code, 502)
         self.assertEqual(2, len(attempts))
 
-    def test_endpoint_does_not_retry_an_error_status(self):
+    def test_endpoint_does_not_retry_a_client_error(self):
         # a wrong API key or an unknown model does not fix itself
         attempts = []
         bad = sse_stream_mock([], status_code=401)
@@ -491,6 +491,30 @@ class PluginAISummary(SearxTestCase):
         res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
         self.assertEqual(res.status_code, 502)
         self.assertEqual(1, len(attempts))
+
+    def test_endpoint_retries_a_server_error(self):
+        # 5xx means "not right now" -- e.g. a model that is still loading;
+        # this is the failure that arrives immediately instead of timing out
+        attempts = []
+        ok = sse_stream_mock([{"choices": [{"delta": {"content": "hi"}}]}])
+        bad = sse_stream_mock([], status_code=503)
+
+        @contextmanager
+        def stream(*_args, **_kwargs):
+            attempts.append(1)
+            src = bad if len(attempts) == 1 else ok
+            with src.stream() as resp:
+                yield resp
+
+        client_mock = Mock()
+        client_mock.stream = stream
+        self.mock_upstream(client_mock)
+
+        res = self.client.post("/ai_summary", json={"messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(2, len(attempts))
+        lines = [json.loads(line) for line in res.data.decode().splitlines() if line]
+        self.assertEqual(lines[0], {"delta": "hi"})
 
     def test_endpoint_upstream_error(self):
         self.mock_upstream(sse_stream_mock([], status_code=500))
