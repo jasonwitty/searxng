@@ -157,7 +157,9 @@ export default class AiSummary extends Plugin {
         signal: controller.signal
       });
       if (!res.ok) {
-        throw new Error(res.statusText);
+        // the status is shown to the user: it is often the only thing
+        // available to diagnose a failure on a device without dev tools
+        throw new Error(`HTTP ${res.status}`);
       }
 
       if (res.body) {
@@ -195,8 +197,11 @@ export default class AiSummary extends Plugin {
   private static showError(box: HTMLElement, error: unknown): void {
     console.error("Error loading AI summary:", error);
 
+    const message = settings.translations?.error_loading_ai_summary ?? "Error loading the AI summary";
+    const reason = error instanceof Error && error.message ? ` (${error.message})` : "";
+
     const errorElement = Object.assign(document.createElement("div"), {
-      textContent: settings.translations?.error_loading_ai_summary ?? "Error loading the AI summary",
+      textContent: `${message}${reason}`,
       className: "dialog-error"
     });
     errorElement.setAttribute("role", "alert");
