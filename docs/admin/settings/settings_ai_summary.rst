@@ -201,7 +201,16 @@ Troubleshooting
 **The summary box shows an error.**
   SearXNG could not reach the LLM server, or the server rejected the request.
   Check ``base_url`` from the SearXNG machine, confirm the model name exists on
-  that server (``ollama list``), and check the SearXNG log.
+  that server (``ollama list``), and check the SearXNG log -- it records the
+  status and the message the server replied with, which usually names the cause.
+
+**The first search after a while fails, the next one works.**
+  An idle LLM server unloads the model and has to load it again, and it sends
+  nothing at all while doing so.  If that takes longer than ``read_timeout``
+  (30 s by default) the request is abandoned.  SearXNG repeats the request once,
+  which covers a normal load, but a large model on slow storage can need more:
+  raise ``read_timeout``, or keep the model in memory -- with Ollama, set
+  ``OLLAMA_KEEP_ALIVE`` (for example ``-1`` to never unload it).
 
 **The summary starts, then stops mid-sentence.**
   The answer exceeded ``stream_timeout`` (120 s by default).  Large models on
