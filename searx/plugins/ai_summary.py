@@ -45,7 +45,11 @@ if t.TYPE_CHECKING:
     from . import PluginCfg
 
 VALID_ROLES = ("user", "assistant")
-MODEL_NAME_REGEXP = re.compile(r"[A-Za-z0-9._:/-]{1,128}")
+# Model names differ per provider: "gemma3:4b" (Ollama), "bedrock/anthropic.
+# claude-3-5-sonnet" (a gateway's routing prefix), "gemini-1.5-pro@001" (a
+# pinned version).  The pattern accepts those and rejects anything that could
+# change the meaning of the request body it is placed into.
+MODEL_NAME_REGEXP = re.compile(r"[A-Za-z0-9._:/@-]{1,128}")
 
 log = logging.getLogger("searx.plugins.ai_summary")
 
